@@ -5,6 +5,8 @@
 
 A React dice component with inky rolling animations.
 
+[Docs and live demos](https://docs.siteless.co/react-dice/)
+
 ![Dice Demo](./dice_demo.gif)
 
 ---
