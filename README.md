@@ -19,11 +19,12 @@ When a roll is done, the component will deliver its value to its `onChange`. If 
 npm install @scriptless/react-dice --save
 ```
 
+If you're coming from 1.x, there's no stylesheet to import anymore, so you'll need to remove the `@scriptless/react-dice/styles.css` import.
+
 ## Basic Usage
 
 ```jsx
 import { Dice } from '@scriptless/react-dice';
-import '@scriptless/react-dice/styles.css';
 
 function App() {
   return <Dice onChange={(value) => console.log('New value:', value)} />;
@@ -34,7 +35,6 @@ function App() {
 
 ```jsx
 import { DiceGroup, Dice } from '@scriptless/react-dice';
-import '@scriptless/react-dice/styles.css';
 
 function App() {
   const diceValueFromServer = useFetchValue();
@@ -61,38 +61,86 @@ function App() {
 }
 ```
 
+If one of your dice gets its value from a server and the request fails, the group won't call `onChange` for that roll, but you can still click to roll again.
+
+## Number Usage
+
+`NumberDice` can show any number from 0 to 99. The main difference from `Dice` is that it doesn't roll itself - you pass it a `value`, and when that value changes, the old number melts down and turns into the new one. That means it's up to you to decide what triggers a change.
+
+```jsx
+import { useState } from 'react';
+import { NumberDice } from '@scriptless/react-dice';
+
+function App() {
+  const [value, setValue] = useState(7);
+
+  return (
+    <>
+      <NumberDice value={value} />
+      <button onClick={() => setValue(Math.floor(Math.random() * 100))}>
+        Roll
+      </button>
+    </>
+  );
+}
+```
+
+## How the pips move
+
+The pips are supposed to feel like ink, and there are two props that change how that ink moves. You can use either one on its own or turn them both on.
+
+`squash` is on by default. Each pip will stretch and squash as it moves, kind of like a drop of liquid would. With it off, the pips are closer to round dots that stick together when they get near each other.
+
+`swing` is off by default. When you turn it on, the pips swing out on a curve before they spring into place, where normally they'd take a more direct route.
+
 ## API Reference
 
 ### Dice Component Props
 
-| Prop                 | Type                              | Default   | Description                           |
-| -------------------- | --------------------------------- | --------- | ------------------------------------- |
-| `initialValue`       | `number`                          | `1`       | Initial value of the die (1-6)        |
-| `onChange`           | `(value?: number) => void`        | -         | Callback fired when die value changes |
-| `getNextValue`       | `() => number \| Promise<number>` | `random`  | Function to generate next die value   |
-| `disabled`           | `boolean`                         | `false`   | Disables die rolling                  |
-| `size`               | `number`                          | `66`      | Size of the die in pixels             |
-| `pipSize`            | `number`                          | `12`      | Size of the pips in pixels            |
-| `borderColor` \*     | `string`                          | `'black'` | Color of die border                   |
-| `borderRadius`       | `number`                          | `8`       | Border radius in pixels               |
-| `borderWidth`        | `number`                          | `3`       | Border width in pixels                |
-| `backgroundColor` \* | `string`                          | `'white'` | Die background color                  |
-| `pipColor` \*        | `string`                          | `'black'` | Color of the pips                     |
+| Prop              | Type                               | Default           | Description                                                                     |
+| ----------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------------------------- |
+| `initialValue`    | `number`                           | `1`               | Initial value of the die (1-6)                                                  |
+| `onChange`        | `(value?: number) => void`         | -                 | Callback fired when die value changes                                           |
+| `getNextValue`    | `() => number \| Promise<number>`  | `random`          | Function to generate next die value, can be async                               |
+| `disabled`        | `boolean`                          | `false`           | Disables die rolling                                                            |
+| `size`            | `number`                           | `66`              | Size of the die in pixels                                                       |
+| `pipSize`         | `number`                           | `12`              | Size of the pips in pixels                                                      |
+| `borderColor`     | `string`                           | `'black'`         | Color of die border                                                             |
+| `borderRadius`    | `number`                           | `8`               | Border radius in pixels                                                         |
+| `borderWidth`     | `number`                           | `3`               | Border width in pixels                                                          |
+| `backgroundColor` | `string`                           | `'white'`         | Die background color                                                            |
+| `pipColor`        | `string`                           | `'black'`         | Color of the pips                                                               |
+| `squash`          | `boolean`                          | `true`            | Pips stretch and squash as they move                                            |
+| `swing`           | `boolean`                          | `false`           | Pips swing out on a curve before they spring into place                         |
+| `speed`           | `number`                           | `1`               | Speed of the roll, 2 is twice as fast                                           |
+| `look`            | `diceLooks.basic \| diceLooks.ink` | `diceLooks.basic` | Look of the die, ink has thicker corners and walls that bend away from the pips |
+| `outline`         | `string`                           | -                 | SVG path for the shape of the die, with coordinates from 0 to 1                 |
 
-> \* be careful with these props, because this component works by blurring and contrasting for the inky effect, colors of similar luminosity may cause a strange strobe effect during roll
+### NumberDice Component Props
+
+| Prop        | Type                                           | Default                 | Description                                                   |
+| ----------- | ---------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
+| `value`     | `number`                                       | -                       | Number to show (0-99), melts into the new one when it changes |
+| `lettering` | `diceLetterings.smooth \| diceLetterings.inky` | `diceLetterings.smooth` | Style of the numbers, smooth or inky                          |
+
+It also takes `size`, `speed`, `borderColor`, `borderRadius`, `borderWidth`, `backgroundColor` and `pipColor`, which work the same way they do on `Dice`.
 
 ### DiceGroup Component Props
 
-| Prop        | Type                         | Default                            | Description                               |
-| ----------- | ---------------------------- | ---------------------------------- | ----------------------------------------- |
-| `onChange`  | `(values: number[]) => void` | -                                  | Callback fired when any die value changes |
-| `disabled`  | `boolean`                    | `false`                            | Disables rolling for all dice             |
-| `className` | `string`                     | -                                  | Additional CSS class                      |
-| `style`     | `CSSProperties`              | `{ display: 'flex', gap: '10px' }` | Inline styles                             |
+| Prop        | Type                         | Default                            | Description                              |
+| ----------- | ---------------------------- | ---------------------------------- | ---------------------------------------- |
+| `onChange`  | `(values: number[]) => void` | -                                  | Callback fired when all dice have landed |
+| `disabled`  | `boolean`                    | `false`                            | Disables rolling for all dice            |
+| `className` | `string`                     | -                                  | Additional CSS class                     |
+| `style`     | `CSSProperties`              | `{ display: 'flex', gap: '10px' }` | Inline styles                            |
 
 ## Advanced Usage
 
 ### Get your dice values from a server
+
+In cases where cheating is a concern, you can pass an async `getNextValue` that asks your server for the number. The die will start rolling as soon as it's clicked, and it'll keep rolling until your server responds.
+
+If the request fails, the die will show an X and go back to the number it had before, and `onChange` won't get called. The die doesn't have a timeout of its own, so if there's a chance that your server never responds, you'll want to add one to your request.
 
 ```jsx
 const CustomDice = () => {
@@ -127,6 +175,16 @@ const StyledDice = () => (
 );
 ```
 
+### Ink look
+
+There's also an ink look, where the corners are thicker and the walls bend away from the pips when they get close. I tuned this one with `swing` on and `squash` off.
+
+```jsx
+import { Dice, diceLooks } from '@scriptless/react-dice';
+
+const InkDice = () => <Dice look={diceLooks.ink} swing squash={false} />;
+```
+
 ## License
 
 MIT © Gus Nordhielm
@@ -135,11 +193,3 @@ MIT © Gus Nordhielm
 [npm-url]: https://npmjs.org/package/@scriptless/react-dice
 [license-image]: https://img.shields.io/badge/license-MIT-blue.svg
 [license-url]: LICENSE
-
-## To do, contributions welcome
-
-- [x] Better same-to-same number animations, e.g. two dots should switch sides, one dot should pulse
-- [ ] Use rolling as a loader, when I'm waiting for an async getNextValue, I should see feedback immediately
-- [ ] When I rapid click a dice item, they weirdly alternate rolls
-- [ ] Custom colors are causing weird behaviors - e.g. dark bg with dark pips make them bleed a lot, perhaps there's a way of using b/w pips and then masking them over the background. Also the background is flashing with the contrast setting.
-- [ ] On initial click, there's like a little bounce - but this happens inconsistently and sometimes twice, worth making that consistent

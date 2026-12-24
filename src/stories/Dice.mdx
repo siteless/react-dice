@@ -1,0 +1,91 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as DiceStories from './Dice.stories';
+
+<Meta of={DiceStories} />
+
+# Dice
+
+I designed this component to work a little bit like an input. When it's enabled, a click from a user is a request for a new dice roll. The component can handle coming up with a value - or in cases where cheating is a concern, it can make a call to your server to get a new value using `getNextValue`.
+
+<Canvas of={DiceStories.Basic} sourceState="none" />
+
+When a roll is done, the component will deliver its value to its `onChange`. If you want the dice to show a particular value before its first roll, pass that down with the `initialValue` prop.
+
+```bash
+npm install @scriptless/react-dice
+```
+
+```jsx
+import { Dice } from '@scriptless/react-dice';
+
+const App = () => (
+  <Dice onChange={(value) => console.log('New value:', value)} />
+);
+```
+
+## How the pips move
+
+The pips are supposed to feel like ink, and there are two props that change how that ink moves. You can use either one on its own or turn them both on. In each of these demos, the die on the left has the prop on and the die on the right has it off, and clicking will roll both so you can compare them. If it goes by too fast, you can turn on slow motion.
+
+### squash
+
+This is on by default. Each pip will stretch and squash as it moves, kind of like a drop of liquid would. With it off, the pips are closer to round dots that stick together when they get near each other.
+
+<Canvas of={DiceStories.Squash} sourceState="none" />
+
+### swing
+
+This one is off by default. When you turn it on, the pips swing out on a curve before they spring into place, where normally they'd take a more direct route.
+
+<Canvas of={DiceStories.Swing} sourceState="none" />
+
+### speed
+
+If the roll feels too slow or too fast, you can change it with `speed`. The default is 1, so 2 would be twice as fast and 0.5 would be half as fast.
+
+<Canvas of={DiceStories.Speed} sourceState="none" />
+
+## Getting a value from your server
+
+By default, the component comes up with a random number in the browser. In cases where cheating is a concern, you can pass it an async `getNextValue` that asks your server for the number instead. The die will start rolling as soon as it's clicked, and it'll keep rolling until your server responds.
+
+```jsx
+const getNextValue = async () => {
+  const response = await fetch('/api/roll');
+  const { value } = await response.json();
+  return value;
+};
+
+const App = () => <Dice getNextValue={getNextValue} />;
+```
+
+If the request fails, the die will show an X and go back to the number it had before, and `onChange` won't get called. The die doesn't have a timeout of its own, so if there's a chance that your server never responds, you'll want to add one to your request.
+
+<Canvas of={DiceStories.AsyncGetNextValue} sourceState="none" />
+
+## Changing how it looks
+
+### look
+
+There's also an ink look, where the corners are thicker and the walls bend away from the pips when they get close. I tuned this one with `swing` on and `squash` off, so that's how both of these dice are set up.
+
+<Canvas of={DiceStories.Look} sourceState="none" />
+
+### outline
+
+If you want something other than a rounded square, you can pass in an SVG path and the die will use that as its shape. The path needs to use coordinates from 0 to 1, and it'll get scaled up to the `size` of your die.
+
+<Canvas of={DiceStories.Outline} />
+
+### Colors and borders
+
+You can change the colors, the border and the size of the pips with props, there's no stylesheet to import.
+
+<Canvas of={DiceStories.CustomStyles} />
+
+## All the props
+
+If you change anything in this table, the die will update so you can see what it does.
+
+<Canvas of={DiceStories.Basic} />
+<Controls of={DiceStories.Basic} />

@@ -1,6 +1,6 @@
 {
   "name": "@scriptless/react-dice",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A React dice component.",
   "repository": {
     "type": "git",
@@ -26,24 +26,23 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./index.ts",
-      "import": "./build/index.js",
-      "require": "./build/index.cjs"
-    },
-    "./styles.css": "./build/styles.css"
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
   },
   "main": "./build/index.js",
   "module": "./build/index.js",
   "files": [
     "build",
-    "index.ts",
     "LICENSE.md",
     "README.md",
     "dice_demo.gif"
   ],
   "scripts": {
-    "build": "tsup && cp src/styles.css build/styles.css",
+    "build": "tsup",
     "typecheck": "tsc --noEmit",
+    "write:squash": "tsx scripts/writeSquash.ts",
+    "write:letterings": "PYTHONDONTWRITEBYTECODE=1 uv run scripts/writeLetterings.py",
     "format:check": "prettier --check \"**/*.{ts,tsx,mdx}\" --cache",
     "format:write": "prettier --write \"**/*.{ts,tsx,mdx}\" --cache",
     "pub": "pnpm run build && npm publish --access public",
@@ -52,23 +51,22 @@
     "build-storybook": "storybook build"
   },
   "devDependencies": {
-    "@storybook/addon-essentials": "^8.3.5",
-    "@storybook/addon-interactions": "^8.3.5",
-    "@storybook/addon-links": "^8.3.5",
-    "@storybook/blocks": "^8.3.5",
-    "@storybook/react": "^8.3.5",
-    "@storybook/react-vite": "^8.3.5",
-    "@storybook/test": "^8.3.5",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@storybook/addon-docs": "^11.0.7",
+    "@storybook/addon-links": "^11.0.7",
+    "@storybook/react-vite": "^11.0.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@7.1.2",
     "eslint": "^7.32.0",
     "eslint-config-custom": "*",
     "eslint-plugin-storybook": "^0.9.0",
-    "react": "^19.2.0",
-    "storybook": "^8.3.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "storybook": "^11.0.7",
     "tsconfig": "*",
-    "tsup": "^8.3.5",
-    "typescript": "5.6.3"
+    "tsup": "^9.0.0",
+    "tsx": "4.19.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "peerDependencies": {
     "react": ">=18",

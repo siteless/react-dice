@@ -1,0 +1,47 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as NumberDiceStories from './NumberDice.stories';
+
+<Meta of={NumberDiceStories} />
+
+# NumberDice
+
+This one can show any number from 0 to 99. The main difference from `Dice` is that it doesn't roll itself - you pass it a `value`, and when that value changes, the old number melts down and turns into the new one. That means it's up to you to decide what triggers a change. In these demos, I've set it up so that clicking picks a random number.
+
+<Canvas of={NumberDiceStories.Basic} sourceState="none" />
+
+```jsx
+import { useState } from 'react';
+import { NumberDice } from '@scriptless/react-dice';
+
+const App = () => {
+  const [value, setValue] = useState(7);
+
+  return (
+    <>
+      <NumberDice value={value} />
+      <button onClick={() => setValue(Math.floor(Math.random() * 100))}>
+        Roll
+      </button>
+    </>
+  );
+};
+```
+
+## lettering
+
+There are two styles of numbers you can choose from. Smooth is the default, and inky looks a little more handwritten.
+
+<Canvas of={NumberDiceStories.Lettering} sourceState="none" />
+
+## Colors and borders
+
+These work the same way they do on `Dice`, and so do `size` and `speed`.
+
+<Canvas of={NumberDiceStories.CustomStyles} />
+
+## All the props
+
+If you change anything in this table, the die will update so you can see what it does.
+
+<Canvas of={NumberDiceStories.Basic} />
+<Controls of={NumberDiceStories.Basic} />

@@ -1,0 +1,49 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as DiceGroupStories from './DiceGroup.stories';
+
+<Meta of={DiceGroupStories} />
+
+# DiceGroup
+
+If you have more than one die, you can wrap them in a `DiceGroup` so that a click anywhere in the group rolls all of them. It'll wait for the last one to land, and then it'll call `onChange` with an array of their values, in the same order as the dice.
+
+<Canvas of={DiceGroupStories.Basic} sourceState="none" />
+
+```jsx
+import { Dice, DiceGroup } from '@scriptless/react-dice';
+
+const App = () => (
+  <DiceGroup onChange={(values) => console.log('New values:', values)}>
+    <Dice />
+    <Dice />
+  </DiceGroup>
+);
+```
+
+## Putting other things in the group
+
+The dice don't have to be direct children of the group, they'll work with any DOM structure you want to put them in. This one uses `onChange` to add up the two dice.
+
+<Canvas of={DiceGroupStories.Total} sourceState="none" />
+
+```jsx
+const App = () => {
+  const [total, setTotal] = useState(6);
+
+  return (
+    <DiceGroup onChange={([first, second]) => setTotal(first + second)}>
+      <Dice initialValue={2} />
+      <span>+</span>
+      <Dice initialValue={4} />
+      <span>= {total}</span>
+    </DiceGroup>
+  );
+};
+```
+
+Each die still takes all of its own props, so you can give them different looks or have them get their values from your server. If one of those requests fails, the group won't call `onChange` for that roll, but you can still click to roll again.
+
+## All the props
+
+<Canvas of={DiceGroupStories.Basic} />
+<Controls of={DiceGroupStories.Basic} />

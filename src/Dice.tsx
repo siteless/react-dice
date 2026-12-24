@@ -1,25 +1,52 @@
-import React, {
+import {
   CSSProperties,
-  Fragment,
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { DiceGroupContext } from './DiceGroup';
-
-const animationContrastKeyframesName =
-  'scriptlessReactDiceAnimationContrastKeyframes';
-const animationBlurKeyframesName = 'scriptlessReactDiceAnimationBlurKeyframes';
-const animationScaleKeyframesName =
-  'scriptlessReactDiceAnimationScaleKeyframes';
-
-export type DiceValue = 1 | 2 | 3 | 4 | 5 | 6;
-
-const pips = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
-
-export type PipsType = (typeof pips)[number];
+import { Goo } from './Goo';
+import {
+  InkType,
+  animateStops,
+  blackInk,
+  getBallStyle,
+  getBallTransform,
+  makeColorInk,
+  whiteInk,
+} from './balls';
+import { getBehavior } from './behaviors';
+import {
+  getBorderLayers,
+  getCornerInkPath,
+  getRoundedOutline,
+  keptBorderShare,
+} from './border';
+import {
+  crossDuration,
+  crossStops,
+  crossValue,
+  getCrossPathProps,
+} from './cross';
+import { getDentRadius, getDentStops, walls } from './dents';
+import { DiceLookType, diceLooks } from './diceLooks';
+import {
+  defaultDiceSize,
+  defaultGetNextValue,
+  defaultPipSize,
+  getDifferentValue,
+  getRollCount,
+  getRollValues,
+  numberToDiceValue,
+} from './dicePoses';
+import { coreContrast, getCoreProfile, getHaloProfile } from './halos';
+import { BehaviorType, RollType } from './plan';
+import { getWobbleStops, getWobbleTransform } from './wobble';
+import { useTints } from './tints';
 
 export type DicePropType = {
   borderColor?: string;
@@ -30,6 +57,12 @@ export type DicePropType = {
   size?: number;
   pipSize?: number;
 
+  look?: DiceLookType;
+  outline?: string;
+  squash?: boolean;
+  swing?: boolean;
+  speed?: number;
+
   initialValue?: number;
   onChange?: (value?: number) => void;
   getNextValue?: (() => number) | (() => Promise<number>);
@@ -37,454 +70,34 @@ export type DicePropType = {
   disabled?: boolean;
 };
 
-const dicePoseTransitions: Record<
-  DiceValue,
-  Record<DiceValue, Partial<Record<PipsType, PipsType | PipsType[]>>>
-> = {
-  '1': {
-    '1': {
-      a: 'a',
-    },
-    '2': {
-      a: ['a', 'b'],
-    },
-    '3': {
-      a: ['a', 'b', 'c'],
-    },
-    '4': {
-      a: ['a', 'b', 'c', 'd'],
-    },
-    '5': {
-      a: ['a', 'b', 'c', 'd', 'e'],
-    },
-    '6': {
-      a: ['a', 'b', 'c', 'd', 'e', 'f'],
-    },
-  },
-  '2': {
-    '1': {
-      a: 'a',
-      b: 'a',
-    },
-    '2': {
-      a: 'b',
-      b: 'a',
-    },
-    '3': {
-      a: 'c',
-      b: ['a', 'b'],
-    },
-    '4': {
-      a: ['b', 'c'],
-      b: ['a', 'd'],
-    },
-    '5': {
-      a: ['c', 'd'],
-      b: ['a', 'b', 'e'],
-    },
-    '6': {
-      a: ['d', 'e', 'f'],
-      b: ['a', 'b', 'c'],
-    },
-  },
-  '3': {
-    '1': {
-      a: 'a',
-      b: 'a',
-      c: 'a',
-    },
-    '2': {
-      a: 'b',
-      b: 'b',
-      c: 'a',
-    },
-    '3': {
-      a: 'c',
-      b: 'b',
-      c: 'a',
-    },
-    '4': {
-      a: 'd',
-      b: 'c',
-      c: ['a', 'b'],
-    },
-    '5': {
-      a: ['c', 'e'],
-      b: 'd',
-      c: ['a', 'b'],
-    },
-    '6': {
-      a: ['c', 'e'],
-      b: 'd',
-      c: ['a', 'b', 'f'],
-    },
-  },
-  '4': {
-    '1': {
-      a: 'a',
-      b: 'a',
-      c: 'a',
-      d: 'a',
-    },
-    '2': {
-      a: 'a',
-      b: 'b',
-      c: 'b',
-      d: 'a',
-    },
-    '3': {
-      a: 'c',
-      b: 'b',
-      c: 'a',
-      d: 'a',
-    },
-    '4': {
-      a: 'd',
-      b: 'c',
-      c: 'b',
-      d: 'a',
-    },
-    '5': {
-      a: ['d', 'e'],
-      b: 'c',
-      c: 'b',
-      d: 'a',
-    },
-    '6': {
-      a: ['d', 'e', 'f'],
-      b: 'c',
-      c: 'b',
-      d: 'a',
-    },
-  },
-  '5': {
-    '1': {
-      a: 'a',
-      b: 'a',
-      c: 'a',
-      d: 'a',
-      e: 'a',
-    },
-    '2': {
-      a: 'b',
-      b: 'a',
-      c: 'a',
-      d: 'a',
-      e: 'a',
-    },
-    '3': {
-      a: 'c',
-      b: 'b',
-      c: 'a',
-      d: 'a',
-      e: 'a',
-    },
-    '4': {
-      a: 'd',
-      b: 'c',
-      c: 'b',
-      d: 'a',
-      e: 'a',
-    },
-    '5': {
-      a: 'e',
-      b: 'd',
-      c: 'c',
-      d: 'b',
-      e: 'a',
-    },
-    '6': {
-      a: 'f',
-      b: 'e',
-      c: 'd',
-      d: 'c',
-      e: ['a', 'b'],
-    },
-  },
-  '6': {
-    '1': {
-      a: 'a',
-      b: 'a',
-      c: 'a',
-      d: 'a',
-      e: 'a',
-      f: 'a',
-    },
-    '2': {
-      a: 'b',
-      b: 'a',
-      c: 'a',
-      d: 'b',
-      e: 'b',
-      f: 'a',
-    },
-    '3': {
-      a: 'c',
-      b: 'b',
-      c: 'a',
-      d: 'c',
-      e: 'b',
-      f: 'a',
-    },
-    '4': {
-      a: 'd',
-      b: 'c',
-      c: 'b',
-      d: 'a',
-      e: 'b',
-      f: 'd',
-    },
-    '5': {
-      a: 'e',
-      b: 'd',
-      c: 'c',
-      d: 'b',
-      e: 'a',
-      f: 'a',
-    },
-    '6': {
-      a: 'f',
-      b: 'e',
-      c: 'd',
-      d: 'c',
-      e: 'b',
-      f: 'a',
-    },
-  },
+const getAnswer = async (nextValue: number | Promise<number>) => {
+  const value = await nextValue;
+  if (!Number.isInteger(value))
+    throw new Error(`getNextValue gave ${value}, not a whole number`);
+  return numberToDiceValue(value);
 };
 
-type PositionType = {
-  x: number;
-  y: number;
+const waitForEnd = async (animation: Animation) => {
+  await animation.ready;
+  const { endTime } = animation.effect!.getComputedTiming();
+  const end =
+    Number(animation.startTime) + Number(endTime) / animation.playbackRate;
+  await new Promise((resolve) => setTimeout(resolve, end - performance.now()));
+  return Math.max(end, performance.now());
 };
 
-type DicePosesType = {
-  [K in DiceValue]: {
-    [P in PipsType]?: PositionType;
-  };
-};
+const cancelAnimations = (animations: Animation[]) =>
+  animations.forEach((animation) => animation.cancel());
 
-const dicePoses: DicePosesType = {
-  '1': {
-    a: {
-      x: 0.5,
-      y: 0.5,
-    },
-  },
-  '2': {
-    a: {
-      x: 0.3,
-      y: 0.3,
-    },
-    b: {
-      x: 0.7,
-      y: 0.7,
-    },
-  },
-  '3': {
-    a: {
-      x: 0.25,
-      y: 0.25,
-    },
-    b: {
-      x: 0.5,
-      y: 0.5,
-    },
-    c: {
-      x: 0.75,
-      y: 0.75,
-    },
-  },
-  '4': {
-    a: {
-      x: 0.25,
-      y: 0.25,
-    },
-    b: {
-      x: 0.75,
-      y: 0.25,
-    },
-    c: {
-      x: 0.25,
-      y: 0.75,
-    },
-    d: {
-      x: 0.75,
-      y: 0.75,
-    },
-  },
-  '5': {
-    a: {
-      x: 0.25,
-      y: 0.25,
-    },
-    b: {
-      x: 0.75,
-      y: 0.25,
-    },
-    c: {
-      x: 0.25,
-      y: 0.75,
-    },
-    d: {
-      x: 0.75,
-      y: 0.75,
-    },
-    e: {
-      x: 0.5,
-      y: 0.5,
-    },
-  },
-  '6': {
-    a: {
-      x: 0.25,
-      y: 0.25,
-    },
-    b: {
-      x: 0.75,
-      y: 0.25,
-    },
-    c: {
-      x: 0.25,
-      y: 0.75,
-    },
-    d: {
-      x: 0.75,
-      y: 0.75,
-    },
-    e: {
-      x: 0.25,
-      y: 0.5,
-    },
-    f: {
-      x: 0.75,
-      y: 0.5,
-    },
-  },
-};
+const originStyle: CSSProperties = { position: 'absolute', left: 0, top: 0 };
 
-const numberToDiceValue = (value: number) => {
-  if (value < 1) return 1;
-  if (value > 6) return 6;
-  return value as DiceValue;
-};
-
-const defaultDiceSize = 66;
-const defaultPipSize = 12;
-
-const pipAnimationDuration = 240;
-const pipTailAnimationDelay = Math.round(pipAnimationDuration / 6);
-
-const anumationDurationBuffer = 2;
-const totalAnimationDuration = pipAnimationDuration + pipTailAnimationDelay;
-
-const createAndReArrangePips = (
-  last: {
-    animate: boolean;
-    value?: DiceValue;
-    pose: DicePosesType[DiceValue];
-  },
-  value?: DiceValue,
-) => {
-  if (!value || !last.value) return {};
-
-  const transition = dicePoseTransitions[last.value][value];
-  let transitionPose: DicePosesType[DiceValue] = {};
-
-  for (const key of pips) {
-    const pipTransition = transition[key];
-    if (!pipTransition) continue;
-
-    if (Array.isArray(pipTransition)) {
-      pipTransition.forEach((splitToKey) => {
-        transitionPose[splitToKey] = last.pose[key];
-      });
-    } else {
-      transitionPose[pipTransition] = last.pose[key];
-    }
-  }
-
-  return transitionPose;
-};
-
-const consolidateAndReArrangePips = (
-  last: {
-    animate: boolean;
-    value?: DiceValue;
-    pose: DicePosesType[DiceValue];
-  },
-  value?: DiceValue,
-) => {
-  if (!value || !last.value) return {};
-
-  const finalPose = dicePoses[value];
-
-  const transition = dicePoseTransitions[last.value][value];
-  let transitionPose: DicePosesType[DiceValue] = {};
-
-  for (const key of Object.keys(last.pose) as PipsType[]) {
-    const pipTransition = transition[key];
-
-    if (!pipTransition) continue;
-
-    if (typeof pipTransition === 'string') {
-      transitionPose[key] = finalPose[pipTransition];
-    }
-  }
-
-  return transitionPose;
-};
-
-const defaultGetNextValue = () =>
-  (Math.floor(Math.random() * 6) + 1) as DiceValue;
-
-const getRollValues = ({
-  startValue,
-  endValue,
-}: {
-  startValue: DiceValue;
-  endValue: DiceValue;
-}): DiceValue[] => {
-  const rollCount = Math.floor(Math.random() * 3) + 5; // 4 to 6 rolls
-  const rolls: DiceValue[] = [startValue];
-
-  // Generate rolls, ensuring each is different from the previous
-  while (rolls.length < rollCount - 1) {
-    let newRoll: DiceValue;
-    do {
-      newRoll = (Math.floor(Math.random() * 6) + 1) as DiceValue;
-    } while (newRoll === rolls[rolls.length - 1]);
-
-    rolls.push(newRoll);
-  }
-
-  // Handle the case where startValue and endValue are the same
-  if (startValue === endValue && rolls.length > 1) {
-    // Ensure at least one roll is different
-    let differentRoll: DiceValue;
-    do {
-      differentRoll = (Math.floor(Math.random() * 6) + 1) as DiceValue;
-    } while (differentRoll === startValue);
-    rolls.splice(1, 0, differentRoll);
-  }
-
-  // Ensure the second-to-last roll is different from endValue
-  if (rolls[rolls.length - 1] === endValue) {
-    let differentRoll: DiceValue;
-    do {
-      differentRoll = (Math.floor(Math.random() * 6) + 1) as DiceValue;
-    } while (differentRoll === endValue);
-    rolls.push(differentRoll);
-  }
-
-  // Add the endValue as the last roll
-  rolls.push(endValue);
-
-  return rolls;
-};
+const getPipStyles = (radius: number, ink: InkType) => ({
+  core: getBallStyle({ radius, profile: getCoreProfile(radius), ink }),
+  halo: getBallStyle({ radius, profile: getHaloProfile(radius), ink }),
+});
 
 export const Dice = ({
-  initialValue,
+  initialValue = 1,
   disabled: propsDisabled,
   onChange,
   getNextValue = defaultGetNextValue,
@@ -492,261 +105,374 @@ export const Dice = ({
   size: contentSize = defaultDiceSize,
   pipSize = defaultPipSize,
 
+  look = diceLooks.basic,
   borderColor = 'black',
-  borderRadius = 8,
-  borderWidth = 3,
+  borderRadius = look.getBorderRadius(contentSize),
+  borderWidth = look.getBorderWidth(contentSize),
   backgroundColor = 'white',
   pipColor = 'black',
+
+  squash = true,
+  swing = false,
+  speed = 1,
+  outline,
 }: DicePropType) => {
-  const size = contentSize - (borderWidth || 0) * 2;
+  const size = contentSize - borderWidth * 2;
+  const dimensions = useMemo(() => ({ size, pipSize }), [size, pipSize]);
+  const behavior = getBehavior({ squash, swing });
 
   const diceGroupContextValue = useContext(DiceGroupContext);
   const isManagedByDiceGroup = Boolean(diceGroupContextValue);
 
   const disabled = propsDisabled || diceGroupContextValue?.disabled;
 
-  const [value, setValue] = useState<DiceValue>(
-    typeof initialValue === 'number' ? numberToDiceValue(initialValue) : 1,
+  const [value, setValue] = useState(() => numberToDiceValue(initialValue));
+  const [rollingBehavior, setRollingBehavior] = useState<BehaviorType>();
+  const shownBehavior = rollingBehavior ?? behavior;
+
+  const tints = useTints({ pipColor, backgroundColor });
+  const hasDents = Boolean(
+    look.isInk && tints && borderWidth > 0 && borderColor === pipColor,
   );
+  const hasCornerInk = look.isInk && !outline;
 
-  const [rolling, setRolling] = useState(false);
-
-  const [renderPose, setRenderPose] = useState<{
-    animate: boolean;
-    value?: DiceValue;
-    pose: DicePosesType[DiceValue];
-  }>({
-    animate: false,
-    value: undefined,
-    pose: {},
-  });
-
-  const [animateValuesQueue, setAnimateValuesQueue] = useState<
-    (DiceValue | undefined)[]
-  >(() =>
-    typeof initialValue === 'number' ? [numberToDiceValue(initialValue)] : [],
-  );
-
-  const isRunningRef = useRef(false);
+  const clipId = useId();
+  const isRollingRef = useRef(false);
+  const animationsRef = useRef<Animation[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const ballsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const halosRef = useRef<(HTMLDivElement | null)[]>([]);
+  const dentsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const crossRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    if (isRunningRef.current || !animateValuesQueue.length) return;
+    if (rollingBehavior) return;
+    cancelAnimations(animationsRef.current);
+    animationsRef.current = [];
+  }, [rollingBehavior]);
 
-    setRolling(true);
-    isRunningRef.current = true;
-    const value = animateValuesQueue[0];
-    const finalPose = value ? dicePoses[value] : {};
+  const playFaces = useCallback(
+    ({
+      startTime,
+      ...roll
+    }: Omit<RollType, 'dimensions'> & { startTime?: number }) => {
+      const { facesPlayed, isLanding } = roll;
+      const plan = behavior.getPlan({ ...roll, dimensions });
+      const radii = behavior.getRadii(dimensions);
+      const timing = { duration: plan.duration, speed, startTime };
 
-    const animationSequence = async () => {
-      // 1: create and re arrange pips if needed
-
-      setRenderPose((last) => {
-        const isReduction = (value || 0) < (last.value || value || 0);
-
-        if (isReduction) return last;
-
-        return {
-          animate: false,
-          pose: createAndReArrangePips(last, value),
-          value: last.value,
-        };
+      const animations: (Animation | undefined)[] = [];
+      plan.balls.forEach(({ motion, halo }, ball) => {
+        animations.push(
+          animateStops({
+            element: ballsRef.current[ball],
+            stops: motion,
+            ...timing,
+            getKeyframe: ([x, y, scale]) => ({
+              transform: getBallTransform([x, y, scale]),
+            }),
+          }),
+          animateStops({
+            element: halosRef.current[ball],
+            stops: halo,
+            ...timing,
+            getKeyframe: ([opacity]) => ({ opacity }),
+          }),
+        );
       });
-
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      // 2: animate pips to position
-      setRenderPose((last) => {
-        const isReduction = (value || 0) < (last.value || value || 0);
-
-        if (isReduction)
-          return {
-            animate: true,
-            pose: consolidateAndReArrangePips(last, value),
-            value,
-          };
-
-        return {
-          animate: true,
-          pose: finalPose,
-          value,
-        };
-      });
-
-      await new Promise((resolve) =>
-        setTimeout(resolve, totalAnimationDuration + anumationDurationBuffer),
-      );
-
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      // 3: delete and re arrange pips if needed
-      setRenderPose({
-        animate: false,
-        pose: finalPose,
-        value,
-      });
-
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-
-      // Clean up after animation
-      isRunningRef.current = false;
-      setRolling(false);
-      setAnimateValuesQueue((last) => last.slice(1));
-
-      if (animateValuesQueue.length === 1) {
-        onChange?.(value);
-        setValue(value!);
+      if (hasDents) {
+        const dents = getDentStops({
+          plan,
+          radii,
+          size,
+          borderWidth,
+          facesPlayed,
+          isLanding,
+        });
+        dents.forEach((stops, wall) => {
+          animations.push(
+            animateStops({
+              element: dentsRef.current[wall],
+              stops,
+              ...timing,
+              getKeyframe: ([x, y, scaleX, scaleY]) => ({
+                transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`,
+              }),
+            }),
+          );
+        });
       }
-    };
+      if (look.isInk) {
+        animations.push(
+          animateStops({
+            element: bodyRef.current,
+            stops: getWobbleStops({ plan, radii, size }),
+            ...timing,
+            getKeyframe: ([angle, stretch]) => ({
+              transform: getWobbleTransform([angle, stretch]),
+            }),
+          }),
+        );
+      }
 
-    animationSequence();
-  }, [animateValuesQueue]);
+      return animations.filter((animation) => animation !== undefined);
+    },
+    [behavior, dimensions, size, borderWidth, hasDents, look, speed],
+  );
 
-  const getPipStyle = ({
-    pipPose,
-    scale = 1,
-  }: {
-    pipPose: PositionType;
-    scale?: number;
-  }) => ({
-    borderRadius: '50%',
-    position: 'absolute' as CSSProperties['position'],
-    backgroundColor: pipColor,
-    height: pipSize * scale,
-    width: pipSize * scale,
-    top: pipPose.y * size - (pipSize * scale) / 2,
-    left: pipPose.x * size - (pipSize * scale) / 2,
-  });
+  const land = useCallback(
+    async (roll: Omit<Parameters<typeof playFaces>[0], 'isLanding'>) => {
+      const lastAnimations = animationsRef.current;
+      animationsRef.current = playFaces({ ...roll, isLanding: true });
+      await Promise.all(animationsRef.current.map(({ finished }) => finished));
+      cancelAnimations(lastAnimations);
+    },
+    [playFaces],
+  );
+
+  const showCross = useCallback(async () => {
+    const animation = animateStops({
+      element: crossRef.current,
+      stops: crossStops,
+      duration: crossDuration,
+      speed,
+      getKeyframe: ([scale]) => ({ transform: `scale(${scale})` }),
+    });
+    await animation?.finished;
+    animation?.cancel();
+  }, [speed]);
 
   const handleRoll = useCallback(async () => {
-    if (disabled || rolling) return;
+    if (disabled || isRollingRef.current) return;
+    isRollingRef.current = true;
+    setRollingBehavior(behavior);
 
-    let newValue = getNextValue();
-    if (newValue instanceof Promise) newValue = await newValue;
-
-    if (typeof newValue === 'number') {
-      const newValueAsDiceValue = numberToDiceValue(newValue);
-
-      const animateValues = getRollValues({
-        startValue: value,
-        endValue: newValueAsDiceValue,
+    try {
+      const nextValue = getNextValue();
+      const answer = getAnswer(nextValue);
+      let hasFailed = false;
+      const landingValue = answer.catch(() => {
+        hasFailed = true;
+        return crossValue;
       });
-      setAnimateValuesQueue(animateValues);
 
-      await new Promise((resolve) =>
-        setTimeout(resolve, totalAnimationDuration * animateValues.length),
-      );
+      let isWaiting = typeof nextValue !== 'number';
+      landingValue.then(() => {
+        isWaiting = false;
+      });
 
-      return newValueAsDiceValue;
+      const rollCount = getRollCount();
+      let shownValue = value;
+      let facesPlayed = 0;
+      let startTime: number | undefined;
+      while (isWaiting && bodyRef.current) {
+        const face = getDifferentValue(shownValue);
+        const lastAnimations = animationsRef.current;
+        animationsRef.current = playFaces({
+          from: shownValue,
+          faces: [face],
+          facesPlayed,
+          isLanding: false,
+          startTime,
+        });
+        startTime = await waitForEnd(animationsRef.current[0]);
+        cancelAnimations(lastAnimations);
+        shownValue = face;
+        facesPlayed += 1;
+      }
+
+      const rollValues = getRollValues({
+        startValue: shownValue,
+        endValue: await landingValue,
+        rollCount: rollCount - facesPlayed,
+      });
+      await land({
+        from: shownValue,
+        faces: rollValues.slice(1),
+        facesPlayed,
+        startTime,
+      });
+
+      if (hasFailed) {
+        await showCross();
+        if (value !== crossValue)
+          await land({ from: crossValue, faces: [value], facesPlayed: 0 });
+      }
+
+      const endValue = await answer;
+      setValue(endValue);
+      onChange?.(endValue);
+      return endValue;
+    } finally {
+      isRollingRef.current = false;
+      setRollingBehavior(undefined);
     }
-  }, [disabled, getNextValue, isManagedByDiceGroup, rolling, value]);
+  }, [
+    disabled,
+    getNextValue,
+    onChange,
+    value,
+    behavior,
+    playFaces,
+    land,
+    showCross,
+  ]);
+
+  const handleRollRef = useRef(handleRoll);
+  useEffect(() => {
+    handleRollRef.current = handleRoll;
+  }, [handleRoll]);
 
   useEffect(() => {
     if (!diceGroupContextValue?.registerDie) return;
     const { unregister } = diceGroupContextValue.registerDie({
-      handleRoll,
+      handleRoll: () => handleRollRef.current(),
     });
+    return unregister;
+  }, [diceGroupContextValue?.registerDie]);
 
-    return () => {
-      unregister();
-    };
-  }, [diceGroupContextValue?.registerDie, handleRoll]);
+  const radii = shownBehavior.getRadii(dimensions);
+  const restBalls = shownBehavior.getRestBalls(value, dimensions);
+  const ink = tints ? blackInk : makeColorInk(pipColor);
+  const dentStyles = getPipStyles(getDentRadius(radii), whiteInk);
+
+  const borderPathProps = {
+    d: outline ?? getRoundedOutline(borderRadius / contentSize),
+    transform: `scale(${contentSize})`,
+    fill: 'none',
+  };
+  const solidBorderWidth = hasDents
+    ? borderWidth * keptBorderShare
+    : borderWidth;
 
   return (
-    <>
+    <div
+      style={{
+        height: contentSize,
+        width: contentSize,
+        cursor: disabled || rollingBehavior ? 'default' : 'pointer',
+        display: 'inline-block',
+        position: 'relative',
+      }}
+      onClick={isManagedByDiceGroup ? undefined : handleRoll}
+    >
+      {outline && (
+        <svg width={0} height={0} style={{ position: 'absolute' }}>
+          <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+            <path d={outline} />
+          </clipPath>
+        </svg>
+      )}
       <div
+        ref={bodyRef}
         style={{
-          height: size,
-          width: size,
-          cursor: disabled || rolling ? 'default' : 'pointer',
-          display: 'inline-block',
-          position: 'relative',
+          position: 'absolute',
+          inset: 0,
           overflow: 'hidden',
-          borderColor,
-          borderRadius,
-          borderWidth,
+          isolation: 'isolate',
           backgroundColor,
-          borderStyle: 'solid',
-          boxSizing: 'content-box',
+          borderRadius: outline ? undefined : borderRadius,
+          clipPath: outline && `url("#${clipId}")`,
         }}
-        onClick={isManagedByDiceGroup ? undefined : handleRoll}
       >
-        <div
-          style={{
-            animationDuration: totalAnimationDuration + 'ms',
-            animationFillMode: 'forwards',
-            animationName: renderPose.animate
-              ? animationContrastKeyframesName
-              : undefined,
-
-            position: 'relative',
-            backgroundColor,
-          }}
-        >
+        <Goo tints={tints} contrast={coreContrast}>
+          {hasDents && (
+            <svg width={contentSize} height={contentSize} style={originStyle}>
+              {getBorderLayers({
+                size: contentSize,
+                borderWidth,
+                borderRadius,
+                hasCornerInk,
+              }).map(({ width, opacity, cornerPath }, layer) => (
+                <g key={layer} opacity={opacity}>
+                  <path
+                    {...borderPathProps}
+                    stroke={blackInk(1)}
+                    strokeWidth={(width * 2) / contentSize}
+                  />
+                  {cornerPath && <path d={cornerPath} fill={blackInk(1)} />}
+                </g>
+              ))}
+            </svg>
+          )}
           <div
             style={{
-              animationDuration: totalAnimationDuration + 'ms',
-              animationFillMode: 'forwards',
-              animationName: renderPose.animate
-                ? animationBlurKeyframesName
-                : undefined,
-
-              position: 'relative',
-              backgroundColor,
-              height: size,
-              width: size,
+              position: 'absolute',
+              left: borderWidth,
+              top: borderWidth,
             }}
           >
-            {pips.map((key) => {
-              const pipPose = renderPose.pose[key];
-              if (!pipPose)
-                return (
-                  <Fragment key={key}>
-                    <div>
-                      <div></div>
-                    </div>
-                  </Fragment>
-                );
-
-              const pipStyle = getPipStyle({ pipPose });
+            {hasDents &&
+              walls.map((_, wall) => (
+                <div
+                  key={wall}
+                  ref={(element) => {
+                    dentsRef.current[wall] = element;
+                  }}
+                  style={{
+                    ...originStyle,
+                    transform: getBallTransform([0, 0, 0]),
+                  }}
+                >
+                  <div style={dentStyles.core} />
+                  <div style={dentStyles.halo} />
+                </div>
+              ))}
+            {restBalls.map(({ x, y, scale }, ball) => {
+              const { core, halo } = getPipStyles(radii[ball], ink);
               return (
-                <Fragment key={key}>
+                <div
+                  key={ball}
+                  ref={(element) => {
+                    ballsRef.current[ball] = element;
+                  }}
+                  style={{
+                    ...originStyle,
+                    transform: getBallTransform([x, y, scale]),
+                  }}
+                >
+                  <div style={core} />
                   <div
-                    style={{
-                      ...pipStyle,
-                      transition: renderPose.animate
-                        ? `top ${pipAnimationDuration}ms ease, left ${pipAnimationDuration}ms ease`
-                        : '',
+                    ref={(element) => {
+                      halosRef.current[ball] = element;
                     }}
-                  >
-                    <div
-                      style={{
-                        borderRadius: '50%',
-                        height: '100%',
-                        width: '100%',
-                        animationName: renderPose.animate
-                          ? animationScaleKeyframesName
-                          : undefined,
-                        animationDuration: totalAnimationDuration + 'ms',
-                        animationFillMode: 'forwards',
-                        backgroundColor: pipColor,
-                      }}
-                    />
-                  </div>
-                  <div
-                    style={{
-                      ...getPipStyle({ pipPose, scale: 0.8 }),
-                      transition: renderPose.animate
-                        ? `top ${pipAnimationDuration}ms ease ${pipTailAnimationDelay}ms, left ${pipAnimationDuration}ms ease ${pipTailAnimationDelay}ms`
-                        : '',
-                    }}
+                    style={{ ...halo, opacity: 0 }}
                   />
-                </Fragment>
+                </div>
               );
             })}
           </div>
-        </div>
+        </Goo>
+        <svg
+          ref={crossRef}
+          width={contentSize}
+          height={contentSize}
+          style={{ ...originStyle, transform: 'scale(0)' }}
+        >
+          <path
+            {...getCrossPathProps(contentSize, pipSize)}
+            stroke={pipColor}
+          />
+        </svg>
+        <svg width={contentSize} height={contentSize} style={originStyle}>
+          <path
+            {...borderPathProps}
+            stroke={borderColor}
+            strokeWidth={(solidBorderWidth * 2) / contentSize}
+          />
+          {hasCornerInk && !hasDents && (
+            <path
+              d={getCornerInkPath({
+                size: contentSize,
+                inset: borderWidth,
+                borderWidth,
+                borderRadius,
+              })}
+              fill={borderColor}
+            />
+          )}
+        </svg>
       </div>
-    </>
+    </div>
   );
 };
-

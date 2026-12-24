@@ -34,7 +34,7 @@ export const DiceGroup = ({
   style = defaultStyle,
   disabled,
 }: {
-  onChange: (values: number[]) => void;
+  onChange?: (values: number[]) => void;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -66,15 +66,14 @@ export const DiceGroup = ({
   const handleRollGroup = async () => {
     if (isRolling || disabled) return;
     setIsRolling(true);
-    const values = await Promise.all(
-      registeredDice.map(die => {
-        return die.handleRoll();
-      }),
-    );
-
-    onChange?.(values);
-
+    const rolls = registeredDice.map(die => {
+      return die.handleRoll();
+    });
+    await Promise.allSettled(rolls);
     setIsRolling(false);
+
+    const values = await Promise.all(rolls);
+    onChange?.(values);
   };
 
   const contextValue = useMemo(

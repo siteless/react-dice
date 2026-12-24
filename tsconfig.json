@@ -1,10 +1,11 @@
 {
   "extends": "../../packages/tsconfig/react-library.json",
-  "include": [
-    "."
-  ],
-  "exclude": [
-    "build",
-    "node_modules"
-  ]
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM"],
+    "moduleResolution": "bundler",
+    "noUncheckedSideEffectImports": false,
+    "paths": { "@scriptless/react-dice": ["./src/index.ts"] }
+  },
+  "include": ["."],
+  "exclude": ["build", "node_modules"]
 }
