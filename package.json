@@ -1,7 +1,8 @@
 {
   "name": "@scriptless/react-dice",
   "version": "2.0.0",
-  "description": "A React dice component.",
+  "description": "A React dice component with inky rolling animations.",
+  "homepage": "https://docs.siteless.co/react-dice/",
   "repository": {
     "type": "git",
     "url": "https://github.com/siteless/react-dice.git"
