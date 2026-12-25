@@ -1,5 +1,6 @@
 import {
   CSSProperties,
+  SyntheticEvent,
   useCallback,
   useContext,
   useEffect,
@@ -10,6 +11,7 @@ import {
 } from 'react';
 import { DiceGroupContext } from './DiceGroup';
 import { Goo } from './Goo';
+import { ScreenReaderText } from './ScreenReaderText';
 import {
   InkType,
   animateStops,
@@ -20,6 +22,7 @@ import {
   whiteInk,
 } from './balls';
 import { getBehavior } from './behaviors';
+import { getStillBehavior } from './behaviors/still';
 import {
   getBorderLayers,
   getCornerInkPath,
@@ -29,6 +32,7 @@ import {
 import {
   crossDuration,
   crossStops,
+  crossText,
   crossValue,
   getCrossPathProps,
 } from './cross';
@@ -45,6 +49,7 @@ import {
 } from './dicePoses';
 import { coreContrast, getCoreProfile, getHaloProfile } from './halos';
 import { BehaviorType, RollType } from './plan';
+import { getPrefersReducedMotion } from './prefersReducedMotion';
 import { getWobbleStops, getWobbleTransform } from './wobble';
 import { useTints } from './tints';
 
@@ -59,6 +64,7 @@ export type DicePropType = {
 
   look?: DiceLookType;
   outline?: string;
+  focusStyle?: CSSProperties;
   squash?: boolean;
   swing?: boolean;
   speed?: number;
@@ -68,6 +74,7 @@ export type DicePropType = {
   getNextValue?: (() => number) | (() => Promise<number>);
 
   disabled?: boolean;
+  label?: string;
 };
 
 const getAnswer = async (nextValue: number | Promise<number>) => {
@@ -90,6 +97,19 @@ const cancelAnimations = (animations: Animation[]) =>
   animations.forEach((animation) => animation.cancel());
 
 const originStyle: CSSProperties = { position: 'absolute', left: 0, top: 0 };
+
+const buttonStyle: CSSProperties = {
+  ...originStyle,
+  width: '100%',
+  height: '100%',
+  margin: 0,
+  padding: 0,
+  border: 0,
+  appearance: 'none',
+  background: 'none',
+  cursor: 'inherit',
+  outlineOffset: 4,
+};
 
 const getPipStyles = (radius: number, ink: InkType) => ({
   core: getBallStyle({ radius, profile: getCoreProfile(radius), ink }),
@@ -116,6 +136,8 @@ export const Dice = ({
   swing = false,
   speed = 1,
   outline,
+  focusStyle,
+  label,
 }: DicePropType) => {
   const size = contentSize - borderWidth * 2;
   const dimensions = useMemo(() => ({ size, pipSize }), [size, pipSize]);
@@ -128,6 +150,8 @@ export const Dice = ({
 
   const [value, setValue] = useState(() => numberToDiceValue(initialValue));
   const [rollingBehavior, setRollingBehavior] = useState<BehaviorType>();
+  const [isCrossShown, setIsCrossShown] = useState(false);
+  const [isFocusVisible, setIsFocusVisible] = useState(false);
   const shownBehavior = rollingBehavior ?? behavior;
 
   const tints = useTints({ pipColor, backgroundColor });
@@ -137,6 +161,7 @@ export const Dice = ({
   const hasCornerInk = look.isInk && !outline;
 
   const clipId = useId();
+  const valueId = useId();
   const isRollingRef = useRef(false);
   const animationsRef = useRef<Animation[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -153,9 +178,13 @@ export const Dice = ({
 
   const playFaces = useCallback(
     ({
+      behavior,
       startTime,
       ...roll
-    }: Omit<RollType, 'dimensions'> & { startTime?: number }) => {
+    }: Omit<RollType, 'dimensions'> & {
+      behavior: BehaviorType;
+      startTime?: number;
+    }) => {
       const { facesPlayed, isLanding } = roll;
       const plan = behavior.getPlan({ ...roll, dimensions });
       const radii = behavior.getRadii(dimensions);
@@ -180,7 +209,7 @@ export const Dice = ({
           }),
         );
       });
-      if (hasDents) {
+      if (hasDents && !behavior.isStill) {
         const dents = getDentStops({
           plan,
           radii,
@@ -202,7 +231,7 @@ export const Dice = ({
           );
         });
       }
-      if (look.isInk) {
+      if (look.isInk && !behavior.isStill) {
         animations.push(
           animateStops({
             element: bodyRef.current,
@@ -217,7 +246,7 @@ export const Dice = ({
 
       return animations.filter((animation) => animation !== undefined);
     },
-    [behavior, dimensions, size, borderWidth, hasDents, look, speed],
+    [dimensions, size, borderWidth, hasDents, look, speed],
   );
 
   const land = useCallback(
@@ -238,14 +267,19 @@ export const Dice = ({
       speed,
       getKeyframe: ([scale]) => ({ transform: `scale(${scale})` }),
     });
+    setIsCrossShown(true);
     await animation?.finished;
+    setIsCrossShown(false);
     animation?.cancel();
   }, [speed]);
 
   const handleRoll = useCallback(async () => {
     if (disabled || isRollingRef.current) return;
     isRollingRef.current = true;
-    setRollingBehavior(behavior);
+    const rollBehavior = getPrefersReducedMotion()
+      ? getStillBehavior(behavior)
+      : behavior;
+    setRollingBehavior(rollBehavior);
 
     try {
       const nextValue = getNextValue();
@@ -269,6 +303,7 @@ export const Dice = ({
         const face = getDifferentValue(shownValue);
         const lastAnimations = animationsRef.current;
         animationsRef.current = playFaces({
+          behavior: rollBehavior,
           from: shownValue,
           faces: [face],
           facesPlayed,
@@ -287,6 +322,7 @@ export const Dice = ({
         rollCount: rollCount - facesPlayed,
       });
       await land({
+        behavior: rollBehavior,
         from: shownValue,
         faces: rollValues.slice(1),
         facesPlayed,
@@ -296,7 +332,12 @@ export const Dice = ({
       if (hasFailed) {
         await showCross();
         if (value !== crossValue)
-          await land({ from: crossValue, faces: [value], facesPlayed: 0 });
+          await land({
+            behavior: rollBehavior,
+            from: crossValue,
+            faces: [value],
+            facesPlayed: 0,
+          });
       }
 
       const endValue = await answer;
@@ -317,6 +358,9 @@ export const Dice = ({
     land,
     showCross,
   ]);
+
+  const handleFocus = ({ currentTarget }: SyntheticEvent) =>
+    setIsFocusVisible(currentTarget.matches(':focus-visible'));
 
   const handleRollRef = useRef(handleRoll);
   useEffect(() => {
@@ -341,6 +385,8 @@ export const Dice = ({
     transform: `scale(${contentSize})`,
     fill: 'none',
   };
+  const defaultLabel = isManagedByDiceGroup ? 'Roll the dice' : 'Roll the die';
+  const settledText = rollingBehavior ? '' : value;
   const solidBorderWidth = hasDents
     ? borderWidth * keptBorderShare
     : borderWidth;
@@ -473,6 +519,24 @@ export const Dice = ({
           )}
         </svg>
       </div>
+      <button
+        type="button"
+        aria-label={label ?? defaultLabel}
+        aria-describedby={valueId}
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onFocus={handleFocus}
+        onKeyDown={handleFocus}
+        onBlur={() => setIsFocusVisible(false)}
+        style={{
+          ...buttonStyle,
+          borderRadius,
+          ...(isFocusVisible && focusStyle),
+        }}
+      />
+      <ScreenReaderText id={valueId} isAnnounced={!isManagedByDiceGroup}>
+        {isCrossShown ? crossText : settledText}
+      </ScreenReaderText>
     </div>
   );
 };

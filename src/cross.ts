@@ -8,6 +8,7 @@ const inset = 0.29;
 const widthPerPip = 2 / 3;
 
 export const crossValue: DiceValue = 1;
+export const crossText = 'X';
 
 export const crossDuration = growDuration + holdDuration + growDuration;
 

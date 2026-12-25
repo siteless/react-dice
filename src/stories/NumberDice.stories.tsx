@@ -57,12 +57,22 @@ const meta: Meta<StoryType> = {
       };
 
       return (
-        <div
-          style={{ display: 'flex', cursor: 'pointer' }}
+        <button
+          type="button"
+          style={{
+            display: 'flex',
+            padding: 0,
+            border: 0,
+            background: 'none',
+            color: 'inherit',
+            cursor: 'pointer',
+            borderRadius: args.borderRadius ?? 8,
+            outlineOffset: 4,
+          }}
           onClick={handleRoll}
         >
           <Story />
-        </div>
+        </button>
       );
     },
   ],

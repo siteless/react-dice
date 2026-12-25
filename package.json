@@ -1,6 +1,6 @@
 {
   "name": "@scriptless/react-dice",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "A React dice component with inky rolling animations.",
   "homepage": "https://docs.siteless.co/react-dice/",
   "repository": {

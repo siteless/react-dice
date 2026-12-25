@@ -6,6 +6,8 @@ import React, {
   useCallback,
   CSSProperties,
 } from 'react';
+import { ScreenReaderText } from './ScreenReaderText';
+import { crossText } from './cross';
 
 const initialContextValue = {
   registerDie: ({
@@ -62,15 +64,24 @@ export const DiceGroup = ({
     [setRegisteredDice],
   );
   const [isRolling, setIsRolling] = useState(false);
+  const [landedText, setLandedText] = useState('');
 
   const handleRollGroup = async () => {
     if (isRolling || disabled) return;
     setIsRolling(true);
+    setLandedText('');
     const rolls = registeredDice.map(die => {
       return die.handleRoll();
     });
-    await Promise.allSettled(rolls);
+    const results = await Promise.allSettled(rolls);
     setIsRolling(false);
+    setLandedText(
+      results
+        .map(result =>
+          result.status === 'fulfilled' ? result.value : crossText,
+        )
+        .join(', '),
+    );
 
     const values = await Promise.all(rolls);
     onChange?.(values);
@@ -88,6 +99,7 @@ export const DiceGroup = ({
     <DiceGroupContext.Provider value={contextValue}>
       <div style={style} className={className} onClick={handleRollGroup}>
         {children}
+        <ScreenReaderText>{landedText}</ScreenReaderText>
       </div>
     </DiceGroupContext.Provider>
   );

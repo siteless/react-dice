@@ -20,6 +20,7 @@ export type RollType = {
 };
 
 export type BehaviorType = {
+  isStill?: boolean;
   getRadii: (dimensions: DimensionsType) => number[];
   getRestBalls: (value: DiceValue, dimensions: DimensionsType) => BallType[];
   getPlan: (roll: RollType) => PlanType;

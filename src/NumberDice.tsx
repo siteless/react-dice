@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DicePropType } from './Dice';
 import { Goo } from './Goo';
+import { ScreenReaderText } from './ScreenReaderText';
 import {
   InkType,
   animateStops,
@@ -20,6 +21,8 @@ import {
   numberChangeDuration,
 } from './numberMotion/getNumberPlan';
 import { getBallRadius } from './numberMotion/getNumberStrands';
+import { getStillNumberPlan } from './numberMotion/getStillNumberPlan';
+import { getPrefersReducedMotion } from './prefersReducedMotion';
 import { useTints } from './tints';
 
 type NumberDicePropType = Pick<
@@ -70,7 +73,10 @@ const NumberBalls = ({
     const last = lastRef.current;
     if (last.plan.value === value) return;
 
-    const plan = getNumberPlan({
+    const getPlan = getPrefersReducedMotion()
+      ? getStillNumberPlan
+      : getNumberPlan;
+    const plan = getPlan({
       value,
       lettering,
       size,
@@ -133,6 +139,7 @@ export const NumberDice = ({
 }: NumberDicePropType) => {
   const size = contentSize - borderWidth * 2;
   const tints = useTints({ pipColor, backgroundColor });
+  const shownValue = Math.min(Math.max(Math.round(value), 0), largestNumber);
 
   return (
     <div
@@ -152,13 +159,14 @@ export const NumberDice = ({
       <Goo tints={tints} contrast={edgeContrast}>
         <NumberBalls
           key={`${lettering.key} ${size}`}
-          value={Math.min(Math.max(Math.round(value), 0), largestNumber)}
+          value={shownValue}
           lettering={lettering}
           size={size}
           ink={tints ? blackInk : makeColorInk(pipColor)}
           speed={speed}
         />
       </Goo>
+      <ScreenReaderText>{shownValue}</ScreenReaderText>
     </div>
   );
 };

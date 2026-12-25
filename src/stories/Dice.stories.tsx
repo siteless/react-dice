@@ -51,6 +51,13 @@ const meta: Meta<StoryType> = {
       description: 'Disables die rolling',
       table: { category: 'Rolling', defaultValue: { summary: 'false' } },
     },
+    label: {
+      description: 'What a screen reader calls the die',
+      table: {
+        category: 'Rolling',
+        defaultValue: { summary: "'Roll the die'" },
+      },
+    },
     squash: {
       description: 'Pips stretch and squash as they move',
       table: { category: 'Motion' },
@@ -80,6 +87,10 @@ const meta: Meta<StoryType> = {
       description:
         'SVG path for the shape of the die, with coordinates from 0 to 1',
       table: { category: 'Looks' },
+    },
+    focusStyle: {
+      description: 'CSS for the ring around the die when it has keyboard focus',
+      table: { category: 'Looks', type: { summary: 'CSSProperties' } },
     },
     size: {
       description: 'Size of the die in pixels',
@@ -197,6 +208,7 @@ export const CustomStyles: Story = {
     borderWidth: 2,
     borderRadius: 20,
     pipColor: '#de7ac7',
+    focusStyle: { outline: '2px solid #de7ac7' },
     initialValue: 5,
   },
 };

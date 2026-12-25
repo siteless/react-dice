@@ -77,11 +77,25 @@ If you want something other than a rounded square, you can pass in an SVG path a
 
 <Canvas of={DiceStories.Outline} />
 
+### focusStyle
+
+When someone tabs to a die, it gets the browser's focus ring with a little space around it. If your site has its own styles for `:focus-visible`, the die will use those, and you can also pass CSS to `focusStyle` to change the color, the thickness or the gap.
+
+```jsx
+<Dice focusStyle={{ outline: '2px solid hotpink', outlineOffset: 6 }} />
+```
+
 ### Colors and borders
 
 You can change the colors, the border and the size of the pips with props, there's no stylesheet to import.
 
 <Canvas of={DiceStories.CustomStyles} />
+
+## Keyboards, screen readers and reduced motion
+
+You can tab to a die and roll it with enter or space. Screen readers will read out the number it has, and they'll read out the new one when a roll is done. They'll call it "Roll the die" unless you pass down something else with the `label` prop.
+
+If someone has reduced motion turned on in their system settings, the pips won't travel around the die. The old ones will shrink away and the new ones will grow in where they belong.
 
 ## All the props
 

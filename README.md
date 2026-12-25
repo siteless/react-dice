@@ -63,11 +63,13 @@ function App() {
 }
 ```
 
+You can also tab to any of the dice in a group and roll all of them with enter or space, and a screen reader will read out all of the numbers once the last one lands.
+
 If one of your dice gets its value from a server and the request fails, the group won't call `onChange` for that roll, but you can still click to roll again.
 
 ## Number Usage
 
-`NumberDice` can show any number from 0 to 99. The main difference from `Dice` is that it doesn't roll itself - you pass it a `value`, and when that value changes, the old number melts down and turns into the new one. That means it's up to you to decide what triggers a change.
+`NumberDice` can show any number from 0 to 99. The main difference from `Dice` is that it doesn't roll itself - you pass it a `value`, and when that value changes, the old number melts down and turns into the new one. That means it's up to you to decide what triggers a change. Screen readers will read out the new number whenever it changes.
 
 ```jsx
 import { useState } from 'react';
@@ -105,6 +107,7 @@ The pips are supposed to feel like ink, and there are two props that change how 
 | `onChange`        | `(value?: number) => void`         | -                 | Callback fired when die value changes                                           |
 | `getNextValue`    | `() => number \| Promise<number>`  | `random`          | Function to generate next die value, can be async                               |
 | `disabled`        | `boolean`                          | `false`           | Disables die rolling                                                            |
+| `label`           | `string`                           | `'Roll the die'`  | What a screen reader calls the die                                              |
 | `size`            | `number`                           | `66`              | Size of the die in pixels                                                       |
 | `pipSize`         | `number`                           | `12`              | Size of the pips in pixels                                                      |
 | `borderColor`     | `string`                           | `'black'`         | Color of die border                                                             |
@@ -117,6 +120,7 @@ The pips are supposed to feel like ink, and there are two props that change how 
 | `speed`           | `number`                           | `1`               | Speed of the roll, 2 is twice as fast                                           |
 | `look`            | `diceLooks.basic \| diceLooks.ink` | `diceLooks.basic` | Look of the die, ink has thicker corners and walls that bend away from the pips |
 | `outline`         | `string`                           | -                 | SVG path for the shape of the die, with coordinates from 0 to 1                 |
+| `focusStyle`      | `CSSProperties`                    | -                 | CSS for the ring around the die when it has keyboard focus                      |
 
 ### NumberDice Component Props
 
@@ -169,12 +173,26 @@ const CustomDice = () => {
 };
 ```
 
+### Keyboards, screen readers and reduced motion
+
+You can tab to a die and roll it with enter or space. Screen readers will read out the number it has, and they'll read out the new one when a roll is done. They'll call it "Roll the die" unless you pass down something else with the `label` prop.
+
+If someone has reduced motion turned on in their system settings, the pips won't travel around the die. The old ones will shrink away and the new ones will grow in where they belong.
+
 ### Styled Dice
 
 ```jsx
 const StyledDice = () => (
   <Dice borderWidth={2} borderRadius={20} size={80} pipSize={14} />
 );
+```
+
+### Focus ring
+
+When someone tabs to a die, it gets the browser's focus ring with a little space around it. If your site has its own styles for `:focus-visible`, the die will use those, and you can also pass CSS to `focusStyle` to change the color, the thickness or the gap.
+
+```jsx
+<Dice focusStyle={{ outline: '2px solid hotpink', outlineOffset: 6 }} />
 ```
 
 ### Ink look
